@@ -76,8 +76,10 @@ def main(length):
     if length == 13:
         from ExactGS import build_MB_basis_holes
 
+        independent_basis = build_MB_basis_holes(length)
+        assert len(basis) == len(independent_basis)
         assert all((hole,) == holes and up == new_up for (hole, up), (holes, new_up)
-                   in zip(basis, build_MB_basis_holes(length), strict=True))
+                   in zip(basis, independent_basis))
         reference = adjlist_to_csr(*build_Hamiltonian_adjlist(length, basis=basis, **COUPLINGS))
         parity = float(abs(matrix - reference).max())
         assert parity < 2e-14

@@ -1,0 +1,896 @@
+{
+  "L": 11,
+  "kernel": 9,
+  "width": 13,
+  "slurm_job_id": 6672432,
+  "arms": [
+    {
+      "seed": 1234,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 5.053633801451646,
+        "infidelity": 0.9999999981717153,
+        "campaign_distance": 0.999957241554195,
+        "energy_error": 1.2508473685206114
+      },
+      "final": {
+        "amplitude_sse": 6.29125676112751e-05,
+        "infidelity": 6.26323887224562e-05,
+        "campaign_distance": 3.131668472859929e-05,
+        "energy_error": 4.479181406520762e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          163,
+          0.4418028872460127
+        ],
+        "campaign_distance:0.001": [
+          277,
+          0.6538722161203623
+        ],
+        "infidelity:0.001": [
+          1061,
+          1.9753923155367374
+        ],
+        "campaign_distance:0.0001": [
+          8593,
+          14.320434175431728
+        ],
+        "energy_error:0.0001": [
+          11418,
+          18.949145210906863
+        ],
+        "infidelity:0.0001": [
+          19507,
+          32.20253483206034
+        ]
+      },
+      "seconds": 82.36161917634308,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1234,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 5.053633801451646,
+        "infidelity": 0.9999999981717153,
+        "campaign_distance": 0.999957241554195,
+        "energy_error": 1.2508473685206114
+      },
+      "final": {
+        "amplitude_sse": 62.36430362154617,
+        "infidelity": 4.0268690414651334e-05,
+        "campaign_distance": 2.0134547907335385e-05,
+        "energy_error": 2.7159622973291892e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          111,
+          0.197411322966218
+        ],
+        "campaign_distance:0.001": [
+          186,
+          0.3308224733918905
+        ],
+        "infidelity:0.001": [
+          822,
+          1.4445022698491812
+        ],
+        "campaign_distance:0.0001": [
+          3138,
+          5.445202216506004
+        ],
+        "energy_error:0.0001": [
+          3575,
+          6.20011412166059
+        ],
+        "infidelity:0.0001": [
+          7406,
+          12.922346474602818
+        ]
+      },
+      "seconds": 86.70529066212475,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1235,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 56.945565827215454,
+        "infidelity": 0.9999999998530529,
+        "campaign_distance": 0.999987877834084,
+        "energy_error": 1.2639585231780792
+      },
+      "final": {
+        "amplitude_sse": 53.50507579739531,
+        "infidelity": 8.508270590168721e-05,
+        "campaign_distance": 4.254225787269606e-05,
+        "energy_error": 5.809224321988266e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          103,
+          0.3555394373834133
+        ],
+        "campaign_distance:0.001": [
+          115,
+          0.3760123811662197
+        ],
+        "infidelity:0.001": [
+          784,
+          1.5975876245647669
+        ],
+        "campaign_distance:0.0001": [
+          6051,
+          10.708320500329137
+        ],
+        "energy_error:0.0001": [
+          9059,
+          15.912837168201804
+        ],
+        "infidelity:0.0001": [
+          27269,
+          47.44628855958581
+        ]
+      },
+      "seconds": 87.04030846059322,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1235,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 56.945565827215454,
+        "infidelity": 0.9999999998530529,
+        "campaign_distance": 0.999987877834084,
+        "energy_error": 1.2639585231780792
+      },
+      "final": {
+        "amplitude_sse": 0.00011673470431364806,
+        "infidelity": 0.00011673469463156177,
+        "campaign_distance": 5.836905078882588e-05,
+        "energy_error": 7.841027190979823e-05
+      },
+      "crossings": {
+        "campaign_distance:0.001": [
+          179,
+          0.2843020800501108
+        ],
+        "energy_error:0.001": [
+          185,
+          0.2938850149512291
+        ],
+        "infidelity:0.001": [
+          1468,
+          2.337399421259761
+        ],
+        "campaign_distance:0.0001": [
+          23195,
+          37.135216150432825
+        ],
+        "energy_error:0.0001": [
+          33694,
+          53.83668899536133
+        ]
+      },
+      "seconds": 79.82344223745167,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1236,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 13.750779466084381,
+        "infidelity": 0.9999999999952252,
+        "campaign_distance": 0.9999978148185722,
+        "energy_error": 1.2691264965709583
+      },
+      "final": {
+        "amplitude_sse": 4.6777409478991184e-05,
+        "infidelity": 4.6776990064501825e-05,
+        "campaign_distance": 2.3388768549498047e-05,
+        "energy_error": 3.174350890512586e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          202,
+          0.5082921646535397
+        ],
+        "campaign_distance:0.001": [
+          239,
+          0.5775464288890362
+        ],
+        "infidelity:0.001": [
+          1167,
+          2.12702221237123
+        ],
+        "campaign_distance:0.0001": [
+          8659,
+          14.242251999676228
+        ],
+        "energy_error:0.0001": [
+          10238,
+          16.783343948423862
+        ],
+        "infidelity:0.0001": [
+          14255,
+          23.279315896332264
+        ]
+      },
+      "seconds": 81.34313894435763,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1236,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 13.750779466084381,
+        "infidelity": 0.9999999999952252,
+        "campaign_distance": 0.9999978148185722,
+        "energy_error": 1.2691264965709583
+      },
+      "final": {
+        "amplitude_sse": 40.345158127838154,
+        "infidelity": 5.143123385616872e-05,
+        "campaign_distance": 2.5715947583064403e-05,
+        "energy_error": 3.577186213284823e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          150,
+          0.26675304025411606
+        ],
+        "campaign_distance:0.001": [
+          215,
+          0.38262960128486156
+        ],
+        "infidelity:0.001": [
+          848,
+          1.5135783236473799
+        ],
+        "campaign_distance:0.0001": [
+          4482,
+          7.651500726118684
+        ],
+        "energy_error:0.0001": [
+          6076,
+          10.435549072921276
+        ],
+        "infidelity:0.0001": [
+          8900,
+          15.292318295687437
+        ]
+      },
+      "seconds": 84.60578401573002,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1237,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 1.9350651900121822,
+        "infidelity": 0.9999999999799323,
+        "campaign_distance": 0.9999955202761595,
+        "energy_error": 1.2777129979411344
+      },
+      "final": {
+        "amplitude_sse": 54.408150731780964,
+        "infidelity": 9.84447606708558e-05,
+        "campaign_distance": 4.922359181642355e-05,
+        "energy_error": 6.575551224209054e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          158,
+          0.4520769603550434
+        ],
+        "campaign_distance:0.001": [
+          208,
+          0.5541159957647324
+        ],
+        "infidelity:0.001": [
+          824,
+          1.6748733036220074
+        ],
+        "campaign_distance:0.0001": [
+          11051,
+          19.419541154056787
+        ],
+        "energy_error:0.0001": [
+          16138,
+          28.229940740391612
+        ],
+        "infidelity:0.0001": [
+          42937,
+          75.03780410811305
+        ]
+      },
+      "seconds": 87.26743826456368,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1237,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 1.9350651900121822,
+        "infidelity": 0.9999999999799323,
+        "campaign_distance": 0.9999955202761595,
+        "energy_error": 1.2777129979411344
+      },
+      "final": {
+        "amplitude_sse": 3.857771628524584e-05,
+        "infidelity": 3.8562834065528545e-05,
+        "campaign_distance": 1.9281602922869912e-05,
+        "energy_error": 2.5898034611294304e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          93,
+          0.14878356456756592
+        ],
+        "campaign_distance:0.001": [
+          141,
+          0.22565149329602718
+        ],
+        "infidelity:0.001": [
+          826,
+          1.3209056984633207
+        ],
+        "campaign_distance:0.0001": [
+          7382,
+          12.007842289283872
+        ],
+        "energy_error:0.0001": [
+          9315,
+          15.207947343587875
+        ],
+        "infidelity:0.0001": [
+          14157,
+          22.96893436089158
+        ]
+      },
+      "seconds": 80.37831067852676,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1238,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 17.862501342874534,
+        "infidelity": 0.9999999999997923,
+        "campaign_distance": 0.9999995439585716,
+        "energy_error": 1.2610871094940768
+      },
+      "final": {
+        "amplitude_sse": 7.499146206709005e-05,
+        "infidelity": 7.070791525499577e-05,
+        "campaign_distance": 3.535458260075332e-05,
+        "energy_error": 4.653920149129996e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          284,
+          0.6456876005977392
+        ],
+        "campaign_distance:0.001": [
+          334,
+          0.738395543769002
+        ],
+        "infidelity:0.001": [
+          2290,
+          3.8457088246941566
+        ],
+        "campaign_distance:0.0001": [
+          13649,
+          21.787719920277596
+        ],
+        "energy_error:0.0001": [
+          16266,
+          25.92493581213057
+        ],
+        "infidelity:0.0001": [
+          24465,
+          38.867746660485864
+        ]
+      },
+      "seconds": 79.36112466268241,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1238,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 17.862501342874534,
+        "infidelity": 0.9999999999997923,
+        "campaign_distance": 0.9999995439585716,
+        "energy_error": 1.2610871094940768
+      },
+      "final": {
+        "amplitude_sse": 431.58786180146876,
+        "infidelity": 6.478140454825808e-05,
+        "campaign_distance": 3.239122686991811e-05,
+        "energy_error": 4.3005398847703256e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          164,
+          0.2736999560147524
+        ],
+        "campaign_distance:0.001": [
+          183,
+          0.3054602723568678
+        ],
+        "infidelity:0.001": [
+          790,
+          1.3190031219273806
+        ],
+        "campaign_distance:0.0001": [
+          6002,
+          10.083906151354313
+        ],
+        "energy_error:0.0001": [
+          7744,
+          13.03458253480494
+        ],
+        "infidelity:0.0001": [
+          11773,
+          19.816840736195445
+        ]
+      },
+      "seconds": 83.83060894347727,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1239,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 79.0677025713032,
+        "infidelity": 0.9999999999899962,
+        "campaign_distance": 0.9999968370748967,
+        "energy_error": 1.2572329807902678
+      },
+      "final": {
+        "amplitude_sse": 66.86622993883725,
+        "infidelity": 5.443130765845483e-05,
+        "campaign_distance": 2.7216024185213645e-05,
+        "energy_error": 3.678736634195537e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          127,
+          0.3995123654603958
+        ],
+        "campaign_distance:0.001": [
+          169,
+          0.4769221115857363
+        ],
+        "infidelity:0.001": [
+          1433,
+          2.738341361284256
+        ],
+        "campaign_distance:0.0001": [
+          6407,
+          11.407168371602893
+        ],
+        "energy_error:0.0001": [
+          7389,
+          13.125309437513351
+        ],
+        "infidelity:0.0001": [
+          12104,
+          21.33382023498416
+        ]
+      },
+      "seconds": 87.68560647964478,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1239,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 79.0677025713032,
+        "infidelity": 0.9999999999899962,
+        "campaign_distance": 0.9999968370748967,
+        "energy_error": 1.2572329807902678
+      },
+      "final": {
+        "amplitude_sse": 0.00011074144032732552,
+        "infidelity": 0.00011019099830008928,
+        "campaign_distance": 5.509701699068527e-05,
+        "energy_error": 7.044014503257315e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          186,
+          0.29767704010009766
+        ],
+        "campaign_distance:0.001": [
+          212,
+          0.33930629305541515
+        ],
+        "infidelity:0.001": [
+          4718,
+          7.76316836476326
+        ],
+        "campaign_distance:0.0001": [
+          29796,
+          48.16619553603232
+        ],
+        "energy_error:0.0001": [
+          32396,
+          52.34357644058764
+        ]
+      },
+      "seconds": 80.66268769279122,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1240,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 14.036399365269283,
+        "infidelity": 0.9999999999280911,
+        "campaign_distance": 0.9999915200846505,
+        "energy_error": 1.2592991398146416
+      },
+      "final": {
+        "amplitude_sse": 6.449106805409493e-05,
+        "infidelity": 6.040538873193978e-05,
+        "campaign_distance": 3.020315048111939e-05,
+        "energy_error": 4.135418115823769e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          134,
+          0.37825069203972816
+        ],
+        "campaign_distance:0.001": [
+          197,
+          0.48007991909980774
+        ],
+        "infidelity:0.001": [
+          1355,
+          2.2993225883692503
+        ],
+        "campaign_distance:0.0001": [
+          9362,
+          14.82554367184639
+        ],
+        "energy_error:0.0001": [
+          12132,
+          19.15953672491014
+        ],
+        "infidelity:0.0001": [
+          15478,
+          24.39836037904024
+        ]
+      },
+      "seconds": 78.43776815384626,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1240,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 14.036399365269283,
+        "infidelity": 0.9999999999280911,
+        "campaign_distance": 0.9999915200846505,
+        "energy_error": 1.2592991398146416
+      },
+      "final": {
+        "amplitude_sse": 87.18283535147543,
+        "infidelity": 3.65992607230905e-05,
+        "campaign_distance": 1.8299797802845064e-05,
+        "energy_error": 2.3023373588757755e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          92,
+          0.15312591940164566
+        ],
+        "campaign_distance:0.001": [
+          96,
+          0.15977397188544273
+        ],
+        "infidelity:0.001": [
+          903,
+          1.5008537396788597
+        ],
+        "campaign_distance:0.0001": [
+          5503,
+          9.146338569000363
+        ],
+        "energy_error:0.0001": [
+          6049,
+          10.054099882021546
+        ],
+        "infidelity:0.0001": [
+          7402,
+          12.304955238476396
+        ]
+      },
+      "seconds": 83.21585052274168,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1241,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 7.949288852933944,
+        "infidelity": 0.9999999997575854,
+        "campaign_distance": 0.9999844303078449,
+        "energy_error": 1.2583497978644704
+      },
+      "final": {
+        "amplitude_sse": 118.7913315537868,
+        "infidelity": 8.231265100304221e-05,
+        "campaign_distance": 4.1157172457943474e-05,
+        "energy_error": 5.5537503063126726e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          114,
+          0.3564438968896866
+        ],
+        "campaign_distance:0.001": [
+          120,
+          0.36639845557510853
+        ],
+        "infidelity:0.001": [
+          2021,
+          3.519067395478487
+        ],
+        "campaign_distance:0.0001": [
+          7586,
+          12.726715911179781
+        ],
+        "energy_error:0.0001": [
+          12710,
+          21.20314205624163
+        ],
+        "infidelity:0.0001": [
+          34398,
+          57.0867570117116
+        ]
+      },
+      "seconds": 82.9138455633074,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1241,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 7.949288852933944,
+        "infidelity": 0.9999999997575854,
+        "campaign_distance": 0.9999844303078449,
+        "energy_error": 1.2583497978644704
+      },
+      "final": {
+        "amplitude_sse": 5.137776133906073e-05,
+        "infidelity": 5.137773700461012e-05,
+        "campaign_distance": 2.568919846976407e-05,
+        "energy_error": 3.447279893368106e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          143,
+          0.22187310084700584
+        ],
+        "campaign_distance:0.001": [
+          183,
+          0.28405593149363995
+        ],
+        "infidelity:0.001": [
+          1517,
+          2.3546458315104246
+        ],
+        "campaign_distance:0.0001": [
+          8997,
+          13.980894517153502
+        ],
+        "energy_error:0.0001": [
+          9907,
+          15.395926538854837
+        ],
+        "infidelity:0.0001": [
+          13801,
+          21.455265950411558
+        ]
+      },
+      "seconds": 77.79795025475323,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1242,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 1.6332010623731623,
+        "infidelity": 0.99999999856673,
+        "campaign_distance": 0.9999621414420385,
+        "energy_error": 1.3097712891929152
+      },
+      "final": {
+        "amplitude_sse": 0.0001307795748026096,
+        "infidelity": 0.0001307729522124968,
+        "campaign_distance": 6.5388613941665e-05,
+        "energy_error": 8.98545674967008e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          118,
+          0.3535856921225786
+        ],
+        "campaign_distance:0.001": [
+          164,
+          0.42611129581928253
+        ],
+        "infidelity:0.001": [
+          952,
+          1.6704266127198935
+        ],
+        "campaign_distance:0.0001": [
+          11127,
+          17.646928817033768
+        ],
+        "energy_error:0.0001": [
+          27697,
+          43.669048849493265
+        ]
+      },
+      "seconds": 78.69217942841351,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1242,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 1.6332010623731623,
+        "infidelity": 0.99999999856673,
+        "campaign_distance": 0.9999621414420385,
+        "energy_error": 1.3097712891929152
+      },
+      "final": {
+        "amplitude_sse": 81.33944753443254,
+        "infidelity": 4.372953412637808e-05,
+        "campaign_distance": 2.1865006102434972e-05,
+        "energy_error": 2.851771250426213e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          210,
+          0.3498722556978464
+        ],
+        "campaign_distance:0.001": [
+          258,
+          0.4300379194319248
+        ],
+        "infidelity:0.001": [
+          1651,
+          2.755437135696411
+        ],
+        "campaign_distance:0.0001": [
+          8085,
+          13.496654381975532
+        ],
+        "energy_error:0.0001": [
+          8713,
+          14.546150600537658
+        ],
+        "infidelity:0.0001": [
+          12170,
+          20.323427692055702
+        ]
+      },
+      "seconds": 83.5444968007505,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1243,
+      "objective": "infidelity",
+      "initial": {
+        "amplitude_sse": 197.41015327831994,
+        "infidelity": 0.9999999999846428,
+        "campaign_distance": 0.9999960811766542,
+        "energy_error": 1.2610188494778378
+      },
+      "final": {
+        "amplitude_sse": 316.49358848093584,
+        "infidelity": 4.245570862606681e-05,
+        "campaign_distance": 2.1228079628715765e-05,
+        "energy_error": 2.907949814303328e-05
+      },
+      "crossings": {
+        "campaign_distance:0.001": [
+          152,
+          0.4202062785625458
+        ],
+        "energy_error:0.001": [
+          152,
+          0.4202062785625458
+        ],
+        "infidelity:0.001": [
+          1169,
+          2.1173840016126633
+        ],
+        "campaign_distance:0.0001": [
+          5544,
+          9.377387531101704
+        ],
+        "energy_error:0.0001": [
+          6939,
+          11.690036153420806
+        ],
+        "infidelity:0.0001": [
+          10682,
+          17.903988165780902
+        ]
+      },
+      "seconds": 83.1503202393651,
+      "updates": 50000,
+      "parameters": 820
+    },
+    {
+      "seed": 1243,
+      "objective": "sse",
+      "initial": {
+        "amplitude_sse": 197.41015327831994,
+        "infidelity": 0.9999999999846428,
+        "campaign_distance": 0.9999960811766542,
+        "energy_error": 1.2610188494778378
+      },
+      "final": {
+        "amplitude_sse": 0.00010743718044696531,
+        "infidelity": 0.00010615297949389655,
+        "campaign_distance": 5.3077898378596416e-05,
+        "energy_error": 7.515248682767457e-05
+      },
+      "crossings": {
+        "energy_error:0.001": [
+          421,
+          0.6557903625071049
+        ],
+        "campaign_distance:0.001": [
+          469,
+          0.7306936848908663
+        ],
+        "infidelity:0.001": [
+          10055,
+          15.703443365171552
+        ],
+        "campaign_distance:0.0001": [
+          21468,
+          33.5420925039798
+        ],
+        "energy_error:0.0001": [
+          24632,
+          38.48736420087516
+        ],
+        "infidelity:0.0001": [
+          39631,
+          61.94845302589238
+        ]
+      },
+      "seconds": 78.17316531576216,
+      "updates": 50000,
+      "parameters": 820
+    }
+  ]
+}

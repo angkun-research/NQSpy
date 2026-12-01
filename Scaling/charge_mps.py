@@ -188,7 +188,9 @@ def update_environment(env, fit, target, move_right):
 
 def inner(fit, target):
     env = {0: SCALAR}
-    for site, reference in zip(fit, target, strict=True):
+    if len(fit) != len(target):
+        raise ValueError("MPS lengths differ")
+    for site, reference in zip(fit, target):
         env = update_environment(env, site, reference, move_right=True)
     return float(next(iter(env.values())).item()) if env else 0.0
 

@@ -15,6 +15,7 @@ from charge_mps import (
 HERE = Path(__file__).resolve().parent
 GRID = (2, 4, 8, 16, 32, 64)
 THRESHOLDS = (1e-2, 1e-3)
+FIDELITY_THRESHOLDS = (1e-2, 1e-3, 1e-4)
 SWEEP_TOL = 1e-11
 SWEEP_LIMIT = 60
 CHECK_TOL = 3e-12
@@ -74,8 +75,17 @@ def optimize(initial, target, cap, limit):
     return best, best_overlap, trace, converged, rejected
 
 
-def main(length):
+def main(length, *, fidelity_only=False):
     cache, results = HERE / "data/cache", HERE / "results"
+    fit_cache = cache / "mps_fidelity" if fidelity_only else cache
+    fit_cache.mkdir(exist_ok=True)
+    thresholds = FIDELITY_THRESHOLDS if fidelity_only else THRESHOLDS
+
+    def passes(row, threshold):
+        if fidelity_only:
+            return row["infidelity"] < threshold
+        return passes_threshold(row, threshold)
+
     with np.load(cache / f"ed_L{length}.npz") as archive:
         codes, vector, levels = (archive[key] for key in ("codes", "target", "levels"))
     matrix = load_npz(cache / f"hamiltonian_L{length}.npz")
@@ -99,7 +109,7 @@ def main(length):
     assert canonical < CHECK_TOL and schmidt_difference < CHECK_TOL and spectrum_weight_error < CHECK_TOL
     print(f"L={length} target reconstruction L2={reconstruction_error:.3e}, "
           f"energy error={expectation_difference:.3e}, Schmidt error={schmidt_difference:.3e}", flush=True)
-    save_mps(cache / f"target_mps_L{length}.npz", target)
+    save_mps(fit_cache / f"target_mps_L{length}.npz", target)
 
     records = {}
 
@@ -163,34 +173,39 @@ def main(length):
             "rejected_half_sweep": rejected, "start": start, "bond_dimensions": dims,
             "half_sweep_overlaps": trace, "restarts": restarts,
         }
-        save_mps(cache / f"fit_L{length}_cap{cap}.npz", fit)
+        save_mps(fit_cache / f"fit_L{length}_cap{cap}.npz", fit)
         print(f"L={length} cap={cap:2} dim={max_dim:2} coeffs={coefficients:5} "
               f"1-f={infidelity:.9g} f_svd={initial_direct_overlap:.12g} "
               f"sweeps={record['sweeps']} converged={converged} start={start}", flush=True)
         return record, fit
 
     fits = {}
-    for cap in GRID:
+    initial_caps = range(1, target_dim + 1) if fidelity_only else GRID
+    for cap in initial_caps:
         records[cap], fits[cap] = evaluate(cap, fits)
+        if fidelity_only and passes(records[cap], min(thresholds)):
+            break
+    tested_initial_caps = sorted(records)
     refine = set()
-    for threshold in THRESHOLDS:
-        passing = next((q for q in GRID if passes_threshold(records[q], threshold)), None)
-        if passing is not None:
-            previous = max((q for q in GRID if q < passing), default=1)
-            refine.update(range(previous + 1, passing))
+    if not fidelity_only:
+        for threshold in thresholds:
+            passing = next((q for q in GRID if passes(records[q], threshold)), None)
+            if passing is not None:
+                previous = max((q for q in GRID if q < passing), default=1)
+                refine.update(range(previous + 1, passing))
     for cap in sorted(refine):
         records[cap], fits[cap] = evaluate(cap, {q: fit for q, fit in fits.items() if q < cap})
     # Try the opposite truncation direction where a lower-count miss can still
     # cross an accuracy threshold without violating the Schmidt bound.
     restart_caps = set()
-    for threshold in THRESHOLDS:
+    for threshold in thresholds:
         best_count = min(
-            (r["coefficients"] for r in records.values() if passes_threshold(r, threshold)),
+            (r["coefficients"] for r in records.values() if passes(r, threshold)),
             default=np.inf,
         )
         restart_caps.update(
             cap for cap, r in records.items()
-            if r["coefficients"] < best_count and not passes_threshold(r, threshold)
+            if r["coefficients"] < best_count and not passes(r, threshold)
             and r["schmidt_fidelity_squared_upper_bound"] + CHECK_TOL >= (1 - threshold)**2
         )
     if restart_caps:
@@ -211,8 +226,8 @@ def main(length):
         if a["overlap"] > b["overlap"] + CHECK_TOL
     ]
     threshold_results = {}
-    for threshold in THRESHOLDS:
-        reached = [row for row in ordered if passes_threshold(row, threshold)]
+    for threshold in thresholds:
+        reached = [row for row in ordered if passes(row, threshold)]
         best = min(reached, key=lambda row: row["coefficients"], default=None)
         threshold_results[str(threshold)] = None if best is None else {
             key: best[key] for key in ("cap", "max_bond_dim", "coefficients", "infidelity", "relative_energy_error", "converged")
@@ -229,12 +244,16 @@ def main(length):
         "schmidt_max_difference": schmidt_difference, "schmidt_weight_error": spectrum_weight_error,
         "svd_absolute_tolerance": ABS_SVD_TOL, "max_bidirectional_sweeps": SWEEP_LIMIT,
         "sweep_absolute_overlap_tolerance": SWEEP_TOL, "validation_tolerance": CHECK_TOL,
-        "base_caps": GRID, "refined_caps": sorted(refine), "opposite_svd_restart_caps": sorted(restart_caps),
+        "base_caps": tested_initial_caps, "refined_caps": sorted(refine),
+        "opposite_svd_restart_caps": sorted(restart_caps),
         "overlap_drops_above_tolerance": drops, "threshold_results": threshold_results,
         "fits": ordered,
     }
-    (results / f"mps_L{length}.json").write_text(json.dumps(report, indent=2) + "\n")
-    with (results / f"mps_L{length}.csv").open("w", newline="") as handle:
+    if fidelity_only:
+        report["threshold_rule"] = "1 - absolute normalized overlap < threshold"
+    stem = f"mps_fidelity_L{length}" if fidelity_only else f"mps_L{length}"
+    (results / f"{stem}.json").write_text(json.dumps(report, indent=2) + "\n")
+    with (results / f"{stem}.csv").open("w", newline="") as handle:
         fields = [key for key in ordered[0] if key not in ("half_sweep_overlaps", "restarts", "bond_dimensions")]
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
@@ -246,5 +265,8 @@ def main(length):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("length", type=int, choices=(13, 17, 19))
-    main(parser.parse_args().length)
+    parser.add_argument("length", type=int, choices=range(5, 20, 2))
+    parser.add_argument("--fidelity-only", action="store_true",
+                        help="test consecutive caps from 1 through the first 1e-4 fidelity-only pass")
+    args = parser.parse_args()
+    main(args.length, fidelity_only=args.fidelity_only)

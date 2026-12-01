@@ -22,7 +22,17 @@ def run(job, epoch_observer=None):
     y = torch.tensor(target,device=device,dtype=torch.float32).reshape(L,-1)
     torch.manual_seed(seed)
     model=LdepConvPlusFC(L,Conv_dim=h,kernel_size=k,ifFC=False).to(device)
-    def forward():
+    def forward(reference=False):
+        if reference:
+            labels = torch.tensor(digits, device=device)
+            grouped[0] = False
+            try:
+                return torch.cat([
+                    model(torch.nn.functional.one_hot(batch, 4).float())
+                    for batch in labels.split(4096)
+                ])
+            finally:
+                grouped[0] = True
         spin=model.pool(torch.tanh(model.conv(x).pow(5)))
         shared=torch.nn.functional.linear(spin,model.fc_2.weight[:,:h],model.fc_2.bias)
         hidden=shared[None,:,:]+model.fc_2.weight[:,h:].T[:,None,:]
