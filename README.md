@@ -2,87 +2,98 @@
 
 [![arXiv](https://img.shields.io/badge/arXiv-2606.17045-b31b1b.svg)](https://arxiv.org/abs/2606.17045)
 
-Neural-network ansatz and variational Monte Carlo (VMC) workflows for one-hole quantum spin-chain many-body states in Python.
-
-See [Parameter scaling](#parameter-scaling) for the paper's scaling figures and calculation commands.
-
-This repository contains:
-- Exact-data generators for supervised training.
-- Reusable neural ansatz modules (fully connected, convolutional, hole-aware, local-rule variants).
-- VMC samplers, local-energy evaluators, and stochastic reconfiguration (SR) optimizers.
-- Experiment driver scripts for exact and non-exact Hamiltonians.
-- CSV/checkpoint outputs under data.
-
-## What This Repo Does
-
-NQSpy studies doped spin systems (primarily one-hole chains) with state representation:
-- State: (hole, up_sites), where hole is an integer site index and up_sites is a sorted tuple.
-- One-hot tensor shape: (L, 4), channel order [hole, up, down, empty].
-
-Core conventions are implemented in:
-- vmc_utils.py
-- ExactGS.py
+NQSpy provides PyTorch models for neural quantum states (NQS) and tools for variational Monte Carlo (VMC) in one-hole spin chains. Build a Hamiltonian, check a small system by exact diagonalization (ED), or sample and optimize a neural wavefunction.
 
 ## Installation
 
-Dependencies are listed in requirements.txt:
-- torch >= 2.0
-- numpy
-- scipy
-- tqdm
-- matplotlib
-- pandas
+Run the commands and Python sessions below from the repository root. Install the dependencies in your Python environment.
 
-Install with:
-pip install -r requirements.txt
+```sh
+python -m pip install -r requirements.txt
+```
 
-## Project Layout
+## Quick start
 
-Primary modules:
-- ExactGS.py: Exact basis construction, RVB/tight-binding coefficient generation, one-hot training data, multi-hole basis/Hamiltonian helpers.
-- vmc_utils.py: Main VMC runtime library (basis/Hamiltonian builders, samplers, local energies, SR/Jacobians, batched walkers, model classes used by VMC scripts).
-- NeuralNetworks.py: Broader model zoo for supervised and architecture experiments.
-- utils.py: Loss utilities.
+The examples use an open one-hole $t$–$J$-type chain in the $S^z=0$ sector. A basis state is `(hole, up_sites)`, with zero-based site indices and a sorted tuple of up-spin sites. The example model takes one-hot tensors of shape `(batch, L, 4)` with channels ordered as hole, up, down, and empty.
 
-Typical experiment scripts:
-- Supervised exact data:
-  - ExactNQS.py
-  - ConvNQS.py
-  - PhaseNQS.py
-  - SignRuleNQS.py
-- VMC and SR:
-  - vmc_pretrain_test.py
-  - vmc_sampler_test.py
-  - vmc_sr_test.py
-  - vmc_stc.py
-  - vmc_runs.py
-  - vmc_nonexact.py
-  - vmc_nonexact_run.py
-  - vmc_pretrain_stc.py
-  - vmc_signrule.py
-  - vmc_fullconfig.py (currently has an early exit in script body)
+### Check the ground-state energy with ED
 
-## Quick Start
+Try $L=5$ with nearest- and next-nearest-neighbor hopping `t1`, `t2` and spin exchange `J1`, `J2`. The sector has 30 states.
 
-Run from repository root:
-- python ExactNQS.py
-- python ConvNQS.py
-- python PhaseNQS.py
-- python SignRuleNQS.py
-- python vmc_pretrain_test.py
-- python vmc_sampler_test.py
-- python vmc_sr_test.py
-- python vmc_stc.py
-- python vmc_nonexact.py
-- python vmc_runs.py
+```python
+import numpy as np
 
-Note:
-- Most scripts are experiment drivers (not import-safe libraries). They execute immediately on run.
-- Several defaults are computationally heavy (large L, many walkers/samples/epochs).
+from vmc_utils import adjlist_to_csr, build_Hamiltonian_adjlist, build_MB_basis
+
+L = 5
+couplings = dict(t1=1.0, t2=0.5, J1=1.0, J2=0.9)
+basis = build_MB_basis(L)
+H = adjlist_to_csr(*build_Hamiltonian_adjlist(L, basis=basis, **couplings))
+levels = np.linalg.eigvalsh(H.toarray())
+E_ed = levels[0]
+gap = levels[1] - E_ed
+print(f"ED ground-state energy: {E_ed:.8f}, first gap: {gap:.8f}")
+np.testing.assert_allclose([E_ed, gap], [-3.57999276, 1.03622959], atol=1e-8, rtol=0)
+```
+
+For larger sectors, keep `H` sparse and use `scipy.sparse.linalg.eigsh(H, k=1, which="SA")` to find the lowest eigenvalue. To compute the first gap, request `k=2` and sort the two eigenvalues before subtracting.
+
+### Sample a neural wavefunction and take one VMC step
+
+Continue in the same Python session. Initialize four walkers, discard the burn-in steps, and sample the local energy of a small fully connected network. Then take one stochastic reconfiguration (SR) step.
+
+```python
+import torch
+
+from utils import set_seed
+from vmc_utils import FCNet, Obtain_Sampling_batch, generate_initial_state, sr_update, states_to_onehot
+
+set_seed(42)
+device = torch.device("cpu")
+model = FCNet(L, hidden_dim=8).to(device)
+walkers = [generate_initial_state(L) for _ in range(4)]
+_, _, walkers, _ = Obtain_Sampling_batch(model, L, walkers, 16, burnin=True, **couplings)
+_, energies, _, samples = Obtain_Sampling_batch(model, L, walkers, 128, **couplings)
+
+
+def model_energy():
+    with torch.no_grad():
+        amplitudes = model(states_to_onehot(basis, L, device=device)).double().numpy()
+    return (amplitudes @ (H @ amplitudes)) / (amplitudes @ amplitudes)
+
+
+print(f"Sampled energy: {energies.mean().item():.6f}")
+print(f"Full-sector energy before SR: {model_energy():.6f}")
+print(f"ED ground-state energy: {E_ed:.6f}")
+sr_update(model, samples, energies, L, lr=0.01, tau=0.1, device=device)
+print(f"Full-sector energy after SR: {model_energy():.6f}")
+```
+
+The model returns real wavefunction amplitudes. The sampled energy estimates the initial model's full-sector expectation, which is bounded below by the ED ground-state energy. Successive samples from each walker are correlated, so this short run gives a noisy estimate. The SR step uses diagonal regularization `tau` and updates the model in place.
+
+## Longer examples
+
+| Workflow | Script |
+| --- | --- |
+| Batched VMC with device selection, burn-in, local energies, and SR updates | [`examples/collect_vmc_gpu.py`](examples/collect_vmc_gpu.py) |
+| VMC with pretraining ($L=31$) or SR updates ($L=21$) | [`vmc_sampler_test.py`](vmc_sampler_test.py), [`vmc_sr_test.py`](vmc_sr_test.py) |
+| VMC away from the analytically solvable line | [`vmc_nonexact_run.py`](vmc_nonexact_run.py) |
+| Supervised fits to exact wavefunctions and numerical ED across exchange couplings | [`ExactNQS.py`](ExactNQS.py), [`HamiltonianCheck.py`](HamiltonianCheck.py) |
+
+Run `python examples/collect_vmc_gpu.py` for a complete VMC training loop. The longer examples use research settings defined in the scripts. For a shorter run on CPU, reduce the walker count, samples per step, and optimization steps. If you change the Hamiltonian or chain length, update the driver's reference energy where applicable. Some drivers write CSVs or checkpoints to `data/`, which Git ignores.
+
+## Core modules
+
+| Module | Main uses |
+| --- | --- |
+| [`vmc_utils.py`](vmc_utils.py) | One-hole bases, Hamiltonian assembly, local energies, batched sampling, and SR updates |
+| [`vmc_utils_gpu.py`](vmc_utils_gpu.py) | Device-resident walkers and batched sampling with `Obtain_Sampling_batch_gpu` |
+| [`NeuralNetworks.py`](NeuralNetworks.py) | Fully connected, convolutional, and hole-aware wavefunction models |
+| [`ExactGS.py`](ExactGS.py) | One- and multi-hole bases and analytical RVB and tight-binding coefficients at solvable settings |
 
 ## Parameter scaling
 
-The scaling study fits the exact-diagonalization (ED) ground state of an open one-hole chain in the $S^z=0$ sector with $t_1=J_1=1$, $t_2=0.5$, and $J_2=0.9$.
+The scaling study fits the ED ground state of an open one-hole chain in the $S^z=0$ sector with $t_1=J_1=1$, $t_2=0.5$, and $J_2=0.9$.
 
 ### Reproduce the figures
 
@@ -93,11 +104,7 @@ python ArchivedCodes/plot_system_size_scaling.py
 python ArchivedCodes/plot_mps_compression.py
 ```
 
-The scripts read the measured counts from [`scaling_figure_data.py`](ArchivedCodes/scaling_figure_data.py) and write PDFs to `data/`. Use `--threshold 1e-2` for the alternate system-size figure or `--joint-thresholds` for the MPS accuracy figure.
-
-The NQS threshold requires either the fidelity error $1-|\langle\psi|\psi_{\rm ED}\rangle|$ or the absolute relative energy error to fall below the tolerance. The MPS threshold requires both errors to pass on the same state. An NQS with kernel size $k$ and width $h$ stores $1+h(4k+h+L+3)$ parameters. MPS counts include every stored entry in the symmetry-allowed blocks.
-
-The ED compression figure uses one bond cap per size and cutoff and checks cumulative discarded squared weight at every bond. The DMRG reference uses site-dependent bond dimensions. The system-size figure keeps the original many-body gaps and FCNN series from [`plotData.py`](ArchivedCodes/plotData.py). The FCNN series uses a $10^{-2}$ fidelity-error tolerance. The displayed $R^2$ values come from quadratic fits.
+The scripts read the measured counts from [`scaling_figure_data.py`](ArchivedCodes/scaling_figure_data.py) and write PDFs to `data/`. Use `--threshold 1e-2` for the alternate system-size figure or `--joint-thresholds` for the matrix product state (MPS) accuracy figure.
 
 ### Run the calculations
 
@@ -108,157 +115,18 @@ python Scaling/run_mps.py 7 --fidelity-only
 python Scaling/run_mps.py 7 --joint-tight
 ```
 
-Campaign NQS fits used amplitude squared error for $L=7$–15 and `--objective infidelity` for $L=17,19$. The $L=5$ points come from earlier fits. NQS runs resume from matching histories and checkpoints. Use `python Scaling/summarize_scaling.py` to summarize saved NQS crossings.
+The calculations write reports to `Scaling/results/` and cached states or checkpoints to `Scaling/data/cache/`. NQS runs resume from matching histories and checkpoints. Use `python Scaling/summarize_scaling.py` to summarize saved NQS crossings.
 
-Run `python Scaling/sweep_cutoff.py --uniform-cap` to regenerate the ED compression counts through $L=21$. Git ignores generated caches, reports, logs, and `Scaling/benchmark_data/`.
+Run `python Scaling/sweep_cutoff.py --uniform-cap` to regenerate the ED compression counts through $L=21$. The sweep writes `Scaling/benchmark_data/mps_compression_counts.csv`. Git ignores these generated files.
 
-## Core API Summary
+### Benchmark conventions
 
-### Exact-data API (ExactGS.py)
+The NQS threshold requires either the fidelity error $1-|\langle\psi|\psi_{\rm ED}\rangle|$ or the absolute relative energy error to fall below the tolerance. The MPS threshold requires both errors to pass on the same state. An NQS with kernel size $k$ and width $h$ stores $1+h(4k+h+L+3)$ parameters. MPS counts include every stored entry in the symmetry-allowed blocks.
 
-- build_MB_basis(L): One-hole basis for odd L.
-- build_MB_basis_holes(L, nholes=1, Nup=None): Generalized multi-hole basis.
-- RVB_state(L): RVB basis/coefficient construction.
-- exact_ground_state(L, t1, t2, basis, TBcoeff=True): Tight-binding-weighted RVB vector.
-- basis_to_spinconfig(...), basis_to_onehot(...): Encodings.
-- obtain_train_data(L, t1=1.0, t2=1.0, TBcoeff=False, Reshape=False, Normalize=False): Main supervised dataset helper.
-- build_Hamiltonian_holes(...), build_Hamiltonian_holes_adjlist(...): Multi-hole Hamiltonian builders.
+The ED compression figure uses one bond cap per size and cutoff and checks cumulative discarded squared weight at every bond. The density matrix renormalization group (DMRG) reference uses site-dependent bond dimensions. The system-size figure keeps the original many-body gaps and fully connected neural network (FCNN) series from [`plotData.py`](ArchivedCodes/plotData.py). The FCNN series uses a $10^{-2}$ fidelity-error tolerance. The displayed $R^2$ values come from quadratic fits.
 
-References:
-- ExactGS.py
+Campaign NQS fits used amplitude squared error for $L=7$–15 and `--objective infidelity` for $L=17,19$. The $L=5$ points come from earlier fits.
 
-### VMC utilities API (vmc_utils.py)
+## Citation
 
-State/basis/Hamiltonian:
-- build_MB_basis
-- build_Hamiltonian
-- build_Hamiltonian_adjlist
-- adjlist_to_csr
-- state_to_onehot
-
-Sampling:
-- propose_move
-- GlobalSampler
-- BalancedSampler
-- generate_initial_state
-- Obtain_Sampling_batch (multi-walker batched network evaluation)
-
-Energies:
-- local_energy
-- local_energy_from_adjlist
-- local_energy_on_the_fly
-- local_energy_coeff
-
-Reference coefficients:
-- TightBinding_coeff
-- find_state_coeff
-
-Stochastic reconfiguration:
-- compute_log_psi_jacobian_vmap
-- sr_gradient
-- sr_update
-- sr_update_optimizer
-
-Memory helper:
-- cleanup_memory
-
-References:
-- vmc_utils.py
-
-### Neural model API (NeuralNetworks.py)
-
-Main reusable classes include:
-- FCNet
-- ConvNet
-- ConvSkipHole
-- ConvHoleTanh
-- PhysicsLocalLayer
-- PhysicsConvNet
-- ConvTransformer
-- TransformerConv
-- MultiKernelConvNet
-- VisionTransformer1D
-- LdepConvSkipHole
-- LdepConv2d
-- LdepConvHoles
-- LdepConvStrides
-- HoleOnLocalRule
-- LdepConvPlusFC
-- LocalRule
-
-Reference:
-- NeuralNetworks.py
-
-### GPU-accelerated VMC sampling (vmc_utils_gpu.py)
-
-The repository also provides fully batched VMC sampling through `vmc_utils_gpu.py`. The GPU samplers operate on all walkers simultaneously using PyTorch tensors, avoiding Python-level walker loops during the Metropolis sampling procedure.
-
-Main entry points:
-
-- `Obtain_Sampling_batch_gpu`: Batched, device-resident VMC sampling.
-- `BalancedSampler_gpu`: Local balanced sampler for nearest-neighbor moves.
-- `GlobalSampler_gpu`: Global sampler supporting hole and spin exchanges.
-
-The neural-network model determines the sampling device. Place the model on CUDA to run the sampler on a GPU, or on CPU for a CPU fallback. The initial Python states are converted to device tensors automatically, and the returned walker states remain on the model's device.
-
-Example:
-
-```python
-from utils import pick_best_device
-from vmc_utils_gpu import (
-    BalancedSampler_gpu,
-    GlobalSampler_gpu,
-    Obtain_Sampling_batch_gpu,
-)
-
-device = pick_best_device()
-psi = psi.to(device)
-
-psis, energies, states, sampled_states = Obtain_Sampling_batch_gpu(
-    psi,
-    L,
-    initial_states,
-    n_steps,
-    device=device,
-    Sampler=GlobalSampler_gpu,
-)
-```
-
-A complete GPU VMC workflow, including burn-in, batched walker updates, energy evaluation, and optimization, is available in [examples/collect_vmc_gpu.py](examples/collect_vmc_gpu.py).
-
-
-## Script Workflows
-
-Common VMC workflow (as implemented across vmc scripts):
-1. Set physics parameters L, t1, t2, J1, J2 at top of script.
-2. Instantiate ansatz model.
-3. Optionally pretrain to tight-binding or exact-derived targets.
-4. Burn in Markov walkers.
-5. Run sampling + local energy estimation.
-6. Update parameters via gradient estimator or SR.
-7. Log energies and optionally save CSV/checkpoint artifacts.
-
-Examples:
-- Pretrain then VMC fine-tune: vmc_sampler_test.py
-- Batched walkers + SR update: vmc_sr_test.py, vmc_stc.py
-- Non-exact J1/J2 runs and error CSV output: vmc_nonexact_run.py, vmc_runs.py
-- Sign-rule assisted ansatz loading and VMC: vmc_signrule.py
-
-## Outputs
-
-Typical outputs:
-- Energy/error CSV logs in data
-- Optional PyTorch checkpoints (many save blocks are present but sometimes commented out in scripts)
-- Printed diagnostics: acceptance rate, mean local energy, standard error, fidelity (for tractable exact comparisons)
-
-## Notes and Caveats
-
-- Scripts are largely research/experiment style; many have hard-coded hyperparameters and long loops.
-- Some scripts duplicate helper functions locally instead of importing a single shared runner.
-- vmc_fullconfig.py currently exits early before optimization loop (contains an explicit exit call).
-- For large L, prefer on-the-fly local energies and batched samplers to avoid full Hilbert-space construction.
-
-## Citation and Paper
-
-The corresponding manuscript is available at:
-- [arXiv:2606.17045](https://arxiv.org/abs/2606.17045)
+If you use NQSpy, please cite [arXiv:2606.17045](https://arxiv.org/abs/2606.17045).
