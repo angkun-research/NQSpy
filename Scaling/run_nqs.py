@@ -1,7 +1,7 @@
 """Fit one architecture and seed with the scaling-study Adam schedule."""
 import argparse
 
-from nqs_precision_scan import count, fit
+from nqs_training import count, fit
 
 
 def main():
@@ -11,6 +11,7 @@ def main():
     parser.add_argument("--width", type=int, required=True)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
+    parser.add_argument("--objective", choices=("amplitude_sse", "infidelity"), default="amplitude_sse")
     parser.add_argument("--updates", type=int, default=100000,
                         help="Stop at this update of the fixed 100,000-update schedule")
     args = parser.parse_args()
@@ -21,8 +22,8 @@ def main():
     print(f"L={args.length} k={args.kernel} h={args.width} "
           f"P={count(args.length,args.kernel,args.width)} seed={args.seed}", flush=True)
     for limit in range(10000, args.updates, 10000):
-        fit((args.length, args.kernel, args.width, args.seed, limit, args.device))
-    fit((args.length, args.kernel, args.width, args.seed, args.updates, args.device))
+        fit((args.length, args.kernel, args.width, args.seed, limit, args.device), objective=args.objective)
+    fit((args.length, args.kernel, args.width, args.seed, args.updates, args.device), objective=args.objective)
 
 
 if __name__ == "__main__":

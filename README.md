@@ -2,12 +2,9 @@
 
 [![arXiv](https://img.shields.io/badge/arXiv-2606.17045-b31b1b.svg)](https://arxiv.org/abs/2606.17045)
 
-Neural Network Quantum Many-body states under python
-
-
-# NQSpy
-
 Neural-network ansatz and variational Monte Carlo (VMC) workflows for one-hole quantum spin-chain many-body states in Python.
+
+See [Parameter scaling](#parameter-scaling) for the paper's scaling figures and calculation commands.
 
 This repository contains:
 - Exact-data generators for supervised training.
@@ -82,6 +79,38 @@ Run from repository root:
 Note:
 - Most scripts are experiment drivers (not import-safe libraries). They execute immediately on run.
 - Several defaults are computationally heavy (large L, many walkers/samples/epochs).
+
+## Parameter scaling
+
+The scaling study fits the exact-diagonalization (ED) ground state of an open one-hole chain in the $S^z=0$ sector with $t_1=J_1=1$, $t_2=0.5$, and $J_2=0.9$.
+
+### Reproduce the figures
+
+Run from the repository root after installing the dependencies.
+
+```sh
+python ArchivedCodes/plot_system_size_scaling.py
+python ArchivedCodes/plot_mps_compression.py
+```
+
+The scripts read the measured counts from [`scaling_figure_data.py`](ArchivedCodes/scaling_figure_data.py) and write PDFs to `data/`. Use `--threshold 1e-2` for the alternate system-size figure or `--joint-thresholds` for the MPS accuracy figure.
+
+The NQS threshold requires either the fidelity error $1-|\langle\psi|\psi_{\rm ED}\rangle|$ or the absolute relative energy error to fall below the tolerance. The MPS threshold requires both errors to pass on the same state. An NQS with kernel size $k$ and width $h$ stores $1+h(4k+h+L+3)$ parameters. MPS counts include every stored entry in the symmetry-allowed blocks.
+
+The ED compression figure uses one bond cap per size and cutoff and checks cumulative discarded squared weight at every bond. The DMRG reference uses site-dependent bond dimensions. The system-size figure keeps the original many-body gaps and FCNN series from [`plotData.py`](ArchivedCodes/plotData.py). The FCNN series uses a $10^{-2}$ fidelity-error tolerance. The displayed $R^2$ values come from quadratic fits.
+
+### Run the calculations
+
+```sh
+python Scaling/ed_target.py 7
+python Scaling/run_nqs.py --length 7 --kernel 2 --width 2 --seed 1329 --device cpu --updates 1000
+python Scaling/run_mps.py 7 --fidelity-only
+python Scaling/run_mps.py 7 --joint-tight
+```
+
+Campaign NQS fits used amplitude squared error for $L=7$–15 and `--objective infidelity` for $L=17,19$. The $L=5$ points come from earlier fits. NQS runs resume from matching histories and checkpoints. Use `python Scaling/summarize_scaling.py` to summarize saved NQS crossings.
+
+Run `python Scaling/sweep_cutoff.py --uniform-cap` to regenerate the ED compression counts through $L=21$. Git ignores generated caches, reports, logs, and `Scaling/benchmark_data/`.
 
 ## Core API Summary
 

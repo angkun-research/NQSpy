@@ -4,13 +4,16 @@ import csv
 
 import numpy as np
 
-from charge_mps import factor_target, sector_amplitudes
-from cutoff_scaling import HERE, RANK_RULES, measure
+from charge_mps import (
+    factor_target, right_canonical_initializer, sector_amplitudes, validate_structure,
+)
+from cutoff_scaling import HERE, RANK_RULES, discarded_weight_rank, load_target_mps, measure
 from ed_target import main as generate_ed
 from run_mps import save_mps
 
 ARCHIVE_LENGTHS = (5, 7, 9, 11, 13, 17, 19, 21)
 COMPARISON_LENGTHS = tuple(range(5, 20, 2))
+UNIFORM_CUTOFF_EXPONENTS = (3, 4, 6, 8, 10, 12)
 
 
 def prepare_target(length):
@@ -74,7 +77,55 @@ def sweep(criterion):
                           f"power_exponent={slope:.8g}", flush=True)
 
 
+def uniform_sweep():
+    """Sweep one common bond cap for each size and discarded-weight cutoff."""
+    rows = []
+    for length in (*COMPARISON_LENGTHS, 21):
+        prepare_target(length)
+        target = load_target_mps(length)
+        spectra = []
+
+        def retain_full_rank(values):
+            spectra.append(values)
+            return len(values)
+
+        # A full-rank canonicalization measures the uncompressed ED Schmidt spectra.
+        right_canonical_initializer(target, retain_full_rank)
+        for exponent in UNIFORM_CUTOFF_EXPONENTS:
+            cutoff = 10.0 ** -exponent
+            bond_cap = max(discarded_weight_rank(values, cutoff) for values in spectra)
+            while True:
+                required_ranks = []
+
+                def retain_common_cap(values):
+                    required_ranks.append(discarded_weight_rank(values, cutoff))
+                    return bond_cap
+
+                fit = right_canonical_initializer(target, retain_common_cap)
+                required_cap = max(required_ranks)
+                if required_cap <= bond_cap:
+                    break
+                # Earlier truncations can change the spectra at later bonds.
+                bond_cap = required_cap
+            _, stored, _ = validate_structure(fit, bond_cap)
+            rows.append((length, cutoff, bond_cap, stored))
+        print(f"Measured six cutoffs at L={length}", flush=True)
+
+    output = HERE / "benchmark_data/mps_compression_counts.csv"
+    output.parent.mkdir(exist_ok=True)
+    with output.open("w", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(("L", "discarded_weight_cutoff", "uniform_bond_cap", "stored_entries"))
+        writer.writerows(rows)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--criterion", choices=RANK_RULES, default="joint")
-    sweep(parser.parse_args().criterion)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--criterion", choices=RANK_RULES, default="joint")
+    mode.add_argument("--uniform-cap", action="store_true", help="Run the paper's common-cap cutoff sweep")
+    args = parser.parse_args()
+    if args.uniform_cap:
+        uniform_sweep()
+    else:
+        sweep(args.criterion)

@@ -1,5 +1,6 @@
 /data/
 /results/
 /logs/
+/benchmark_data/
 __pycache__/
 *.pyc

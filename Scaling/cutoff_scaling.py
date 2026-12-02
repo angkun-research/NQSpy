@@ -32,13 +32,18 @@ RANK_RULES = {"joint": joint_rank, "individual": individual_rank,
               "discarded_weight": discarded_weight_rank}
 
 
-def measure(length, singular_cutoff=0.01, *, criterion="joint"):
-    cache = HERE / "data/cache"
+def load_target_mps(length):
     target = [{} for _ in range(length)]
-    with np.load(cache / f"target_mps_L{length}.npz") as archive:
+    with np.load(HERE / "data/cache" / f"target_mps_L{length}.npz") as archive:
         for key in archive:
             site, charge, local = map(int, re.fullmatch(r"site(\d+)_q(\d+)_p(\d+)", key).groups())
             target[site][charge, local] = archive[key]
+    return target
+
+
+def measure(length, singular_cutoff=0.01, *, criterion="joint"):
+    cache = HERE / "data/cache"
+    target = load_target_mps(length)
     rank_rule = RANK_RULES[criterion]
     fit = right_canonical_initializer(target, lambda values: rank_rule(values, singular_cutoff))
     dim, count, _ = validate_structure(fit, None)

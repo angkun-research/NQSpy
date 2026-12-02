@@ -1,20 +1,64 @@
-"""Parameter-ordered, resumable NQS accuracy scan with shared spin features."""
-import argparse
-from multiprocessing import get_context
-import numpy as np
-import torch
-from nqs_preview import HERE, run
+"""Train one scaling-study NQS on the full ED sector."""
 
-OUT = HERE/"results/nqs_precision_scan"
-CACHE = HERE/"data/cache/nqs_precision_scan"
+from pathlib import Path
+import sys
+
+import numpy as np
+from scipy.sparse import load_npz
+import torch
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from NeuralNetworks import LdepConvPlusFC
+
+def with_training_state(job, train):
+    L,k,h,seed,device = job
+    with np.load(HERE / f"data/cache/ed_L{L}.npz") as data:
+        codes, target, energy = data["codes"], data["target"], data["levels"][0]
+    digits = (codes[:,None] >> (2*np.arange(L))) & 3
+    spins = digits[digits!=0].reshape(L,-1,L-1)
+    assert np.all(spins==spins[:1]) and np.all((digits==0).argmax(1).reshape(L,-1)==np.arange(L)[:,None])
+    x = torch.nn.functional.one_hot(torch.tensor(spins[0],device=device),4).float().transpose(1,2).contiguous()
+    y = torch.tensor(target,device=device,dtype=torch.float32).reshape(L,-1)
+    torch.manual_seed(seed)
+    model=LdepConvPlusFC(L,Conv_dim=h,kernel_size=k,ifFC=False).to(device)
+    def forward(reference=False):
+        if reference:
+            labels = torch.tensor(digits, device=device)
+            grouped[0] = False
+            try:
+                return torch.cat([
+                    model(torch.nn.functional.one_hot(batch, 4).float())
+                    for batch in labels.split(4096)
+                ])
+            finally:
+                grouped[0] = True
+        spin=model.pool(torch.tanh(model.conv(x).pow(5)))
+        shared=torch.nn.functional.linear(spin,model.fc_2.weight[:,:h],model.fc_2.bias)
+        hidden=shared[None,:,:]+model.fc_2.weight[:,h:].T[:,None,:]
+        return model.finallayer(torch.tanh(hidden.pow(3))).squeeze(-1)
+    if h == 1:
+        model.pool.register_forward_hook(lambda module, args, output: output.unsqueeze(-1) if not grouped[0] else output)
+    grouped = [True]
+    # Verify the grouped contraction against the repository model on all hole positions.
+    sample=np.linspace(0,len(codes)-1,100,dtype=int)
+    raw=torch.nn.functional.one_hot(torch.tensor(digits[sample],device=device),4).float()
+    with torch.no_grad():
+        actual = forward().flatten()[sample]
+        grouped[0] = False
+        reference = model(raw)
+        grouped[0] = True
+        torch.testing.assert_close(actual, reference, atol=2e-6,rtol=2e-5)
+    opt=torch.optim.Adam(model.parameters(),lr=.001)
+    ham=load_npz(HERE/f"data/cache/hamiltonian_L{L}.npz")
+    return train(model, forward, opt, y, target, ham, energy)
+
 
 def count(L,k,h):
     return h*(4*k+h+L+3)+1
 
-def exponential_folder(length, objective, lr_start=0.01, lr_end=0.0001):
+def exponential_folder(length, objective):
     folder = f"l{length}_exponential"
-    if (lr_start, lr_end) != (0.01, 0.0001):
-        folder += f"_{lr_start:g}_to_{lr_end:g}"
     if objective == "infidelity":
         folder += "_infidelity"
     return folder
@@ -47,43 +91,20 @@ def gpu_state_errors(target, hamiltonian, energy, device):
 
     return measure
 
-def candidates(L, target, kernels=None):
-    # Compare a full-span filter and a shorter filter within one storage budget.
-    configs=[]
-    for k in (kernels if kernels is not None else ((L-1)//2, L-1)):
-        h=1
-        while count(L,k,h+1)<=target:
-            h+=1
-        configs.append((count(L,k,h),k,h))
-    return sorted(configs)
-
-def fit(job, high_rate_updates=None, exponential=None, lr_start=0.01, lr_end=0.0001,
-        *, stop_below=1e-8, stop_requested=None, objective="amplitude_sse"):
-    if exponential is None:
-        exponential = high_rate_updates is None
+def fit(job, *, stop_below=1e-8, stop_requested=None, objective="amplitude_sse"):
     if objective not in ("amplitude_sse", "infidelity"):
         raise ValueError(f"Unknown training objective: {objective}")
     use_infidelity = objective == "infidelity"
-    if use_infidelity and not exponential:
-        raise ValueError("Direct infidelity requires the exponential schedule")
-    high_rate_updates = high_rate_updates or 0
+    lr_start, lr_end = 0.01, 0.0001
     L,k,h,seed,limit,device=job
     score_on_gpu = use_infidelity and L == 19 and device == "cuda"
     verification_threshold = stop_below + 1e-12 if score_on_gpu and stop_below > 0 else stop_below
     stem=f"L{L}_k{k}_h{h}_s{seed}"
-    out,cache=OUT,CACHE
-    if exponential:
-        assert not high_rate_updates
-        folder_name = exponential_folder(L, objective, lr_start, lr_end)
-        out = HERE/"results"/folder_name
-        cache = HERE/"data/cache"/folder_name
-        for folder in (out,cache):
-            folder.mkdir(exist_ok=True, parents=True)
-    elif high_rate_updates:
-        out=HERE/f"results/nqs_lr_switch_{high_rate_updates}"
-        cache=HERE/f"data/cache/nqs_lr_switch_{high_rate_updates}"
-        for folder in (out,cache):
-            folder.mkdir(exist_ok=True, parents=True)
+    folder_name = exponential_folder(L, objective)
+    out = HERE / "results" / folder_name
+    cache = HERE / "data/cache" / folder_name
+    for folder in (out, cache):
+        folder.mkdir(exist_ok=True, parents=True)
     result=out/f"{stem}.npz"
     checkpoint=cache/f"{stem}.pt"
     def train(model, forward, opt, y, target, ham, energy):
@@ -109,21 +130,17 @@ def fit(job, high_rate_updates=None, exponential=None, lr_start=0.01, lr_end=0.0
                 history = []
             else:
                 raise RuntimeError(f"{stem}: checkpoint and history do not match")
-        if exponential:
-            if not history:
-                opt.param_groups[0]["lr"] = lr_start
-            scheduler = torch.optim.lr_scheduler.ExponentialLR(opt, gamma=(lr_end/lr_start)**(1/99999))
-            if history:
-                scheduler.load_state_dict(state["scheduler"])
+        if not history:
+            opt.param_groups[0]["lr"] = lr_start
+        scheduler = torch.optim.lr_scheduler.ExponentialLR(opt, gamma=(lr_end / lr_start) ** (1 / 99999))
+        if history:
+            scheduler.load_state_dict(state["scheduler"])
         start = len(history)
         pred=forward()
         for epoch in range(len(history)+1,limit+1):
             if stop_requested is not None and (epoch == start + 1 or epoch % 64 == 0):
                 if stop_requested():
                     break
-            if high_rate_updates and epoch in (1,high_rate_updates+1):
-                for group in opt.param_groups:
-                    group["lr"] = 0.01 if epoch == 1 else 0.001
             opt.zero_grad()
             if use_infidelity:
                 unit_prediction = torch.nn.functional.normalize(pred.flatten(), dim=0)
@@ -132,8 +149,7 @@ def fit(job, high_rate_updates=None, exponential=None, lr_start=0.01, lr_end=0.0
             else:
                 (pred-y).square().sum().backward()
             opt.step()
-            if exponential:
-                scheduler.step()
+            scheduler.step()
             pred=forward()
             loss = np.inf
             if score_on_gpu:
@@ -165,38 +181,15 @@ def fit(job, high_rate_updates=None, exponential=None, lr_start=0.01, lr_end=0.0
         last_error = min(history[-1][1:]) if history else np.inf
         if len(history) == start or (len(history) < saved_updates and last_error >= stop_below):
             return start, last_error
-        state = dict(epoch=len(history), model=model.state_dict(), optimizer=opt.state_dict())
-        if exponential:
-            state["scheduler"] = scheduler.state_dict()
+        state = dict(epoch=len(history), model=model.state_dict(), optimizer=opt.state_dict(),
+                     scheduler=scheduler.state_dict())
         checkpoint_tmp = checkpoint.with_suffix(".tmp")
         torch.save(state, checkpoint_tmp)
         checkpoint_tmp.replace(checkpoint)
         tmp=result.with_suffix(".tmp.npz")
-        np.savez_compressed(tmp,config=(L,k,h,seed),parameters=count(L,k,h),high_rate_updates=high_rate_updates,history=history,
-                            objective=objective,
-                            **({"lr_start":lr_start,"lr_end":lr_end,"schedule_updates":100000} if exponential else {}))
+        np.savez_compressed(tmp, config=(L, k, h, seed), parameters=count(L, k, h),
+                            high_rate_updates=0, history=history, objective=objective,
+                            lr_start=lr_start, lr_end=lr_end, schedule_updates=100000)
         tmp.replace(result)
         return len(history), last_error
-    return run((L,k,h,seed,device),train)
-
-if __name__=="__main__":
-    p=argparse.ArgumentParser()
-    p.add_argument("--sizes",type=int,nargs="+",required=True)
-    p.add_argument("--budgets",type=int,nargs="+",default=[1024])
-    p.add_argument("--limit",type=int,default=100000)
-    p.add_argument("--kernels",type=int,nargs="+")
-    p.add_argument("--workers",type=int,default=20)
-    p.add_argument("--device",choices=["cpu","cuda"],default="cpu")
-    args=p.parse_args()
-    OUT.mkdir(exist_ok=True, parents=True)
-    CACHE.mkdir(exist_ok=True, parents=True)
-    jobs=[]
-    for L in args.sizes:
-        for _,k,h in sorted({config for b in args.budgets for config in candidates(L,b,args.kernels)}):
-            jobs.extend((L,k,h,s,args.limit,args.device) for s in range(1234,1244))
-    if args.device=="cpu":
-        with get_context("fork").Pool(args.workers) as pool:
-            pool.map(fit,jobs,chunksize=1)
-    else:
-        for job in jobs:
-            fit(job)
+    return with_training_state((L, k, h, seed, device), train)

@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 GRID = (2, 4, 8, 16, 32, 64)
 THRESHOLDS = (1e-2, 1e-3)
 FIDELITY_THRESHOLDS = (1e-2, 1e-3, 1e-4)
+TIGHT_JOINT_THRESHOLDS = (1e-5, 1e-6, 1e-7, 1e-8)
 SWEEP_TOL = 1e-11
 SWEEP_LIMIT = 60
 CHECK_TOL = 3e-12
@@ -75,13 +76,23 @@ def optimize(initial, target, cap, limit):
     return best, best_overlap, trace, converged, rejected
 
 
-def main(length, *, fidelity_only=False):
+def main(length, *, fidelity_only=False, joint_tight=False):
     cache, results = HERE / "data/cache", HERE / "results"
-    fit_cache = cache / "mps_fidelity" if fidelity_only else cache
+    fit_cache = (cache / "mps_joint_tight" if joint_tight else
+                 cache / "mps_fidelity" if fidelity_only else cache)
     fit_cache.mkdir(exist_ok=True)
-    thresholds = FIDELITY_THRESHOLDS if fidelity_only else THRESHOLDS
+    thresholds = (TIGHT_JOINT_THRESHOLDS if joint_tight else
+                  FIDELITY_THRESHOLDS if fidelity_only else THRESHOLDS)
+    first_cap = 1
+    benchmark = HERE / "benchmark_data/mps_thresholds.csv"
+    if joint_tight and benchmark.is_file():
+        with benchmark.open(newline="") as source:
+            first_cap = next((int(row["bond_cap"]) for row in csv.DictReader(source)
+                              if int(row["L"]) == length and float(row["threshold"]) == 1e-4), 1)
 
     def passes(row, threshold):
+        if joint_tight:
+            return max(row["infidelity"], abs(row["relative_energy_error"])) < threshold
         if fidelity_only:
             return row["infidelity"] < threshold
         return passes_threshold(row, threshold)
@@ -180,14 +191,15 @@ def main(length, *, fidelity_only=False):
         return record, fit
 
     fits = {}
-    initial_caps = range(1, target_dim + 1) if fidelity_only else GRID
+    consecutive_caps = fidelity_only or joint_tight
+    initial_caps = range(first_cap, target_dim + 1) if consecutive_caps else GRID
     for cap in initial_caps:
         records[cap], fits[cap] = evaluate(cap, fits)
-        if fidelity_only and passes(records[cap], min(thresholds)):
+        if consecutive_caps and passes(records[cap], min(thresholds)):
             break
     tested_initial_caps = sorted(records)
     refine = set()
-    if not fidelity_only:
+    if not consecutive_caps:
         for threshold in thresholds:
             passing = next((q for q in GRID if passes(records[q], threshold)), None)
             if passing is not None:
@@ -249,9 +261,12 @@ def main(length, *, fidelity_only=False):
         "overlap_drops_above_tolerance": drops, "threshold_results": threshold_results,
         "fits": ordered,
     }
-    if fidelity_only:
+    if joint_tight:
+        report["threshold_rule"] = "fidelity error and absolute relative energy error both below threshold"
+    elif fidelity_only:
         report["threshold_rule"] = "1 - absolute normalized overlap < threshold"
-    stem = f"mps_fidelity_L{length}" if fidelity_only else f"mps_L{length}"
+    stem = (f"mps_joint_tight_L{length}" if joint_tight else
+            f"mps_fidelity_L{length}" if fidelity_only else f"mps_L{length}")
     (results / f"{stem}.json").write_text(json.dumps(report, indent=2) + "\n")
     with (results / f"{stem}.csv").open("w", newline="") as handle:
         fields = [key for key in ordered[0] if key not in ("half_sweep_overlaps", "restarts", "bond_dimensions")]
@@ -266,7 +281,10 @@ def main(length, *, fidelity_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("length", type=int, choices=range(5, 20, 2))
-    parser.add_argument("--fidelity-only", action="store_true",
-                        help="test consecutive caps from 1 through the first 1e-4 fidelity-only pass")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fidelity-only", action="store_true",
+                      help="test consecutive caps from 1 through the first 1e-4 fidelity-only pass")
+    mode.add_argument("--joint-tight", action="store_true",
+                      help="extend the consecutive-cap sweep through the first joint 1e-8 pass")
     args = parser.parse_args()
-    main(args.length, fidelity_only=args.fidelity_only)
+    main(args.length, fidelity_only=args.fidelity_only, joint_tight=args.joint_tight)
