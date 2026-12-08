@@ -50,17 +50,13 @@ def main():
     exponent = -round(np.log10(threshold))
     nqs_parameters = NQS_EITHER_COUNTS[exponent]
     mps_parameters = MPS_JOINT_COUNTS[exponent]
-    # The quadratic fits serve as visual guides over the plotted sizes.
-    nqs_fit = np.poly1d(np.polyfit(LENGTHS, nqs_parameters, deg=2))
-    mps_fit = np.poly1d(np.polyfit(LENGTHS, mps_parameters, deg=2))
-    fit_lengths = [*LENGTHS, 21]
+    nqs_fit = np.poly1d(np.polyfit(LENGTHS, nqs_parameters, deg=1))
 
     fig, ax1 = plt.subplots(figsize=(6 * 0.9, 4 * 0.9))
     nqs_line, = ax1.plot(LENGTHS, nqs_parameters, "x", label="VBS NN")
-    ax1.plot(fit_lengths, nqs_fit(fit_lengths), "--", color=nqs_line.get_color())
+    ax1.plot(LENGTHS, nqs_fit(LENGTHS), "--", color=nqs_line.get_color())
     ax1.plot(LENGTHS[:len(FCNN_PARAMETERS)], FCNN_PARAMETERS, "-s", label="FCNN")
-    mps_line, = ax1.plot(LENGTHS, mps_parameters, "^", label="MPS")
-    ax1.plot(fit_lengths, mps_fit(fit_lengths), "--", color=mps_line.get_color())
+    ax1.plot(LENGTHS, mps_parameters, "-^", label="MPS")
     ax1.set_xlabel(r"$L$")
     ax1.set_ylabel("Number of parameters")
     ax1.set_yscale("log")
@@ -69,14 +65,9 @@ def main():
     ax1.grid(False)
     ax1.legend(loc="upper right")
     ax1.annotate(
-        rf"$\mathcal{{O}}(L)$, $R^2={r_squared(nqs_parameters, nqs_fit):.2f}$",
+        rf"Linear fit, $R^2={r_squared(nqs_parameters, nqs_fit):.2f}$",
         xy=(8.5, nqs_fit(8.5)), xytext=(0, -7), textcoords="offset points",
         va="top", color=nqs_line.get_color(), fontsize=12,
-    )
-    ax1.annotate(
-        rf"$\mathcal{{O}}(L^2)$, $R^2={r_squared(mps_parameters, mps_fit):.2f}$",
-        xy=(19, mps_fit(19)), xytext=(0, 7), textcoords="offset points",
-        ha="right", va="bottom", color=mps_line.get_color(), fontsize=12,
     )
 
     ax2 = ax1.twinx()
